@@ -349,6 +349,20 @@ class Settings
                                              //    the antenna gain used in calculating electronics gain is consistent with that used in 
                                              //    this simulation)
                                              // This setting is only used if DETECTOR > 3 && NOISE == 1 && CUSTOM_ELECTRONICS == 0
+
+        // ---- REPLICATE_2024: emulate the AraSim (b44a913 / 8cf2f36) used for the 2024 SPICE deconvolution.
+        // Every item defaults to 0 = current behaviour. REPLICATE_2024=1 turns on every item not set explicitly.
+        // Documented in data/replication_2024/README.md.
+        int REPLICATE_2024;
+        int REPLICATE_2024_SPLITTER;        // 1: 1/sqrt(10^-x) splitter instead of sqrt(10^-x) (A1-5)            [2024 bug]
+        int REPLICATE_2024_GAIN_FILES;      // 1: ANTENNA_MODE 5 reads the 2024 Kansas tables (SWR < 1 -> 1/SWR)     [data change]
+        int REPLICATE_2024_TRANSM;          // 1: transmittance fixed at its 1016.67 MHz value (freq_step=56 wrap)   [2024 bug]
+        int REPLICATE_2024_LOWBINS;         // 1: gain/phase rows 0-3 hold rows 56-59 (same wrap-around)             [2024 bug]
+        int REPLICATE_2024_GAIN_EXTRAP;     // 1: linear gain extrapolation below the table (pre-fad9044)            [change]
+        int REPLICATE_2024_ELECT_BANDPASS;  // 1: 150-850 MHz tanh window on the amplitude (pre-3afacb4)             [change]
+        int REPLICATE_2024_ELECT_PHASE;     // 1: electronics phase from In_situ_Electronics_A<s>_C<c> (pre-d46830d) [change]
+        int REPLICATE_2024_STATION_DATA;    // 1: noise models, in-situ electronics, trigger masks as in 2024        [data change]
+        int REPLICATE_2024_NOISE_FIGURE;    // 1: amplifier noise figures as in 2024 (pre-d7e5238)                   [data change]
                                   
         double CLOCK_ANGLE;  // default: 0; Angle of polarization "on the clock" for use in pulser events (EVENT_TYPE=11)
         

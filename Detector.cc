@@ -40,6 +40,7 @@ Detector::Detector() {
 Detector::Detector(Settings * settings1, IceModel * icesurface, string setupfile) {
 
     icemodel = icesurface;
+    replicate2024_gain_extrap = (settings1->REPLICATE_2024_GAIN_EXTRAP > 0);
 
     double freqstep = 1. / (double)(settings1 -> NFOUR / 2) / (settings1 -> TIMESTEP);
 
@@ -1831,8 +1832,9 @@ Detector::Detector(Settings * settings1, IceModel * icesurface, string setupfile
             if(settings1->NOISE==1){
                 cout <<"Reading in situ ARA noise for this station and configuration from file: " <<endl;
                 char the_rayleigh_filename[500];
-                sprintf(the_rayleigh_filename, "%s/data/noise/sigmavsfreq_A_%d_config_%d.csv", getenv("ARA_SIM_DIR"), 
+                sprintf(the_rayleigh_filename, "noise/sigmavsfreq_A_%d_config_%d.csv",
                     settings1->DETECTOR_STATION,  settings1->DETECTOR_STATION_LIVETIME_CONFIG);
+                sprintf(the_rayleigh_filename, "%s", StationDataFile(the_rayleigh_filename, settings1->REPLICATE_2024_STATION_DATA > 0).c_str());
                 cout << the_rayleigh_filename << endl;
                 ReadRayleighFit_DeepStation(std::string(the_rayleigh_filename), settings1);
             }
@@ -1844,15 +1846,18 @@ Detector::Detector(Settings * settings1, IceModel * icesurface, string setupfile
             //read the standard ARA electronics
             if(settings1->DETECTOR_STATION > 0){
                 char the_gain_filename[500];
-                if(settings1->DETECTOR_STATION_LIVETIME_CONFIG == -1 || settings1->ELECTRONICS_ANTENNA_CONSISTENCY==1) {
+                // REPLICATE_2024_ELECT_PHASE: 2024 AraSim kept the in-situ file's phase also with consistency on
+                const bool insitu_phase_2024 = settings1->REPLICATE_2024_ELECT_PHASE > 0 && settings1->DETECTOR_STATION_LIVETIME_CONFIG != -1;
+                if((settings1->DETECTOR_STATION_LIVETIME_CONFIG == -1 || settings1->ELECTRONICS_ANTENNA_CONSISTENCY==1) && !insitu_phase_2024) {
                     sprintf(the_gain_filename, "%s/data/gain/ARA_Electronics_TotalGain_TwoFilters.csv", getenv("ARA_SIM_DIR"));
                     cout<<" Reading standard ARA electronics response from file:"<<endl;
                     cout << the_gain_filename <<endl;
                 }
                 else {
                     cout <<" Reading in situ ARA electronics response for this station and configuration from file:"<<endl;	
-                    sprintf(the_gain_filename, "%s/data/gain/In_situ_Electronics_A%d_C%d.csv", getenv("ARA_SIM_DIR"), 	
+                    sprintf(the_gain_filename, "gain/In_situ_Electronics_A%d_C%d.csv",
                                                settings1->DETECTOR_STATION,  settings1->DETECTOR_STATION_LIVETIME_CONFIG);
+                    sprintf(the_gain_filename, "%s", StationDataFile(the_gain_filename, settings1->REPLICATE_2024_STATION_DATA > 0).c_str());
                     cout << the_gain_filename << endl;
                 }  
                 
@@ -1890,8 +1895,9 @@ Detector::Detector(Settings * settings1, IceModel * icesurface, string setupfile
         if(settings1->DETECTOR_STATION > 0){
             cout <<" Reading trigger formation values for this station and configuration from file:"<<endl;
             char the_trig_filename[500];
-            sprintf(the_trig_filename, "%s/data/trigger/delays_masking_A%d_C%d.csv", getenv("ARA_SIM_DIR"),
+            sprintf(the_trig_filename, "trigger/delays_masking_A%d_C%d.csv",
                                        settings1->DETECTOR_STATION,  settings1->DETECTOR_STATION_LIVETIME_CONFIG);
+            sprintf(the_trig_filename, "%s", StationDataFile(the_trig_filename, settings1->REPLICATE_2024_STATION_DATA > 0).c_str());
             cout << the_trig_filename <<endl;
             ReadTrig_Delays_Masking(std::string(the_trig_filename), settings1);
         }
@@ -2303,6 +2309,12 @@ inline void Detector::ReadAllAntennaGains(Settings *settings1){
         VgainFile = string(getenv("ARA_SIM_DIR"))+"/data/antennas/realizedGain/ARA_BVpol_RealizedGainAndPhase_Copol_Kansas2024.txt.gz";
         VgainTopFile = string(getenv("ARA_SIM_DIR"))+"/data/antennas/realizedGain/ARA_TVpol_RealizedGainAndPhase_Copol_Kansas2024.txt.gz";
         HgainFile = string(getenv("ARA_SIM_DIR"))+"/data/antennas/realizedGain/ARA_Hpol_RealizedGainAndPhase_Copol_Kansas2024.txt.gz";         
+        if (settings1->REPLICATE_2024_GAIN_FILES > 0) { // the b44a913 tables: 60 freqs 83.33-1066.67 MHz, no "n :" line, SWR < 1
+            const string dir = string(getenv("ARA_SIM_DIR"))+"/data/replication_2024/antennas/realizedGain/";
+            VgainFile = dir+"ARA_BVpol_RealizedGainAndPhase_Copol_Kansas2024.txt.gz";
+            VgainTopFile = dir+"ARA_TVpol_RealizedGainAndPhase_Copol_Kansas2024.txt.gz";
+            HgainFile = dir+"ARA_Hpol_RealizedGainAndPhase_Copol_Kansas2024.txt.gz";
+        }
     }
     else if (settings1->ANTENNA_MODE == 6) { //Adding antenna mode for custom gains.
         VgainFile = string(getenv("ARA_SIM_DIR"))+"/data/antennas/realizedGain/ARA_BVpol_RealizedGainAndPhase_Copol_Custom.txt";
@@ -2573,6 +2585,10 @@ inline void Detector::ReadAntennaGain(string filename, Settings *settings1, EAnt
             if(!std::isfinite(swr)) {
                 throw runtime_error("Non-finite SWR value found! "+filename);
             }
+            // REPLICATE_2024_GAIN_FILES: the 2024 tables list SWR < 1; 1/SWR gives the transmittance 2024 AraSim computed
+            if(settings1->REPLICATE_2024_GAIN_FILES > 0 && swr > 0 && swr < 1) {
+                swr = 1./swr;
+            }
             Transm.push_back(SWRtoTransCoeff(swr));
 
             // read in next line but we won't do anything with it
@@ -2652,6 +2668,28 @@ inline void Detector::ReadAntennaGain(string filename, Settings *settings1, EAnt
     // skip this for the transmitter case 
     if(type == eTx) {
         return;
+    }
+
+    // REPLICATE_2024_TRANSM / _LOWBINS: 2024 AraSim hard-coded freq_step = 56 for ANTENNA_MODE 5/6 while the Kansas tables have
+    // 60 frequencies. Each receiver read wrapped around: rows 0-3 got the 1016.67-1066.67 MHz gain/phase, and the frequency
+    // array briefly started at 1016.67 MHz when the transmittance was interpolated, so T(f) = T(1016.67 MHz) everywhere.
+    // The transmitter file (56 freqs, read last) then restored the frequency array.
+    const int freq_step_2024 = 56;
+    const bool wrap_2024 = (settings1->ANTENNA_MODE == 5 || settings1->ANTENNA_MODE == 6) && freq_step == 60;  // 2024 table layout
+    if(!wrap_2024 && (settings1->REPLICATE_2024_TRANSM > 0 || settings1->REPLICATE_2024_LOWBINS > 0)) {
+        cerr << "WARNING: REPLICATE_2024_TRANSM/LOWBINS only apply to 60-frequency tables (use REPLICATE_2024_GAIN_FILES); ignored for " << filename << endl;
+    }
+    if(wrap_2024) {
+        if(settings1->REPLICATE_2024_TRANSM > 0) {
+            const double T_2024 = Transm[freq_step_2024];
+            for(auto &t : Transm) t = T_2024;
+        }
+        if(settings1->REPLICATE_2024_LOWBINS > 0) {
+            for(int k = 0; k + freq_step_2024 < freq_step; ++k) {
+                gain->at(k) = gain->at(k + freq_step_2024);
+                phase->at(k) = phase->at(k + freq_step_2024);
+            }
+        }
     }
    
     const int N = freq_step; 
@@ -3294,7 +3332,12 @@ double Detector::GetGain_1D_OutZero( double freq, double theta, double phi, int 
 
     // if freq is lower than freq_init
     if ( freq_scaled < thisFreq_init ) { 
-        Gout = 0.;
+        if (replicate2024_gain_extrap) { // REPLICATE_2024_GAIN_EXTRAP: linear extrapolation (pre-fad9044)
+            Gout = slope_1 * (freq_scaled - F->at(0)) + tempGain->at(0)[angle_bin];
+        }
+        else {
+            Gout = 0.;
+        }
     }
     // if freq is higher than last freq
     else if ( freq_scaled > F->back() ) { 
@@ -4388,6 +4431,8 @@ void Detector::ReadAmplifierNoiseFigure(Settings *settings) {
     else {
         throw runtime_error("Unsupported station for amplifier noise figure!");
     }  
+    // REPLICATE_2024_NOISE_FIGURE: the 2024 files (A1 changed below ~145 MHz in d7e5238)
+    filename = StationDataFile(filename.substr(filename.find("/data/") + 6), settings->REPLICATE_2024_NOISE_FIGURE > 0);
 
   }
   else if(detector == 5) { // PA case
@@ -5010,6 +5055,12 @@ inline void Detector::CalculateElectChain(Settings *settings) {
         vector<double> buffGain(nFreqs, 0);
         for(int i = 0; i < nFreqs; ++i) { 
             buffGain[i] = Hmeas[rfChan][i]/Htot[rfChan][i];
+            if(settings->REPLICATE_2024_ELECT_BANDPASS > 0) { // pre-3afacb4: 150-850 MHz tanh window on the amplitude
+                const double thisFreq = interp_frequencies_databin[i];
+                const double lo = (detector < 5)? 150 : 130, hi = (detector < 5)? 850 : 720, width = 10;
+                buffGain[i] *= (tanh((thisFreq - lo)/width) + 1)/2.;
+                buffGain[i] *= (tanh((hi - thisFreq)/width) + 1)/2.;
+            }
         }
      
         // interpolate back onto the original frequency binning for the gain
@@ -5023,7 +5074,8 @@ inline void Detector::CalculateElectChain(Settings *settings) {
     const int order = 4;
   
     // apply Butterworth bandpass to make sure we don't get any surprises out of band 
-    for(int i = 0; i < freq_step; ++i) {
+    // (not with REPLICATE_2024_ELECT_BANDPASS, which applied the tanh window above instead)
+    for(int i = 0; i < freq_step && settings->REPLICATE_2024_ELECT_BANDPASS <= 0; ++i) {
         const double thisFreq = Freq[i];
 
         // get filter response
@@ -7411,7 +7463,26 @@ double Detector::GetSplitterFactor(Settings *settings) {
       factor = 1/sqrt(2);
   }
 
+  // REPLICATE_2024_SPLITTER: 2024 AraSim used the inverse, 1/sqrt(10^-0.34) and 1/sqrt(10^-0.14), for A1-5
+  if (settings->REPLICATE_2024_SPLITTER > 0 && settings->DETECTOR == 4) {
+      factor = 1./factor;
+  }
+
   return factor;
+}
+
+std::string Detector::StationDataFile(const std::string &rel, bool replicate) {
+    const std::string base = std::string(getenv("ARA_SIM_DIR")) + "/data/";
+    const std::string current = base + rel, old = base + "replication_2024/" + rel;
+    auto exists = [](const std::string &p) { std::ifstream f(p); return f.good(); };
+    if (replicate && exists(old)) {
+        return old;
+    }
+    if (!exists(current) && exists(old)) {
+        cerr << "NOTE: " << rel << " is not in the current data; using the 2024 copy " << old << endl;
+        return old;
+    }
+    return current;
 }
 
 void Detector::clear_useless(){

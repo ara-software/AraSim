@@ -382,6 +382,12 @@ class Detector {
 
         double GetSplitterFactor(Settings *settings1); // get splitter factor for digitizer path of station
 
+        // REPLICATE_2024 helpers (see Settings.h and data/replication_2024/README.md)
+        int replicate2024_gain_extrap = 0;  // copy of settings REPLICATE_2024_GAIN_EXTRAP, used by GetGain_1D_OutZero
+        // path of data/<rel>: data/replication_2024/<rel> if `replicate` and that file exists; also falls back to the
+        // 2024 copy (with a note) when data/<rel> no longer exists (e.g. A1 config 5)
+        std::string StationDataFile(const std::string &rel, bool replicate);
+
         int NoiseFig_numCh;
 
         vector <double> freq_forfft;
