@@ -363,6 +363,7 @@ class Settings
         int REPLICATE_2024_ELECT_PHASE;     // 1: electronics phase from In_situ_Electronics_A<s>_C<c> (pre-d46830d) [change]
         int REPLICATE_2024_STATION_DATA;    // 1: noise models, in-situ electronics, trigger masks as in 2024        [data change]
         int REPLICATE_2024_NOISE_FIGURE;    // 1: amplifier noise figures as in 2024 (pre-d7e5238)                   [data change]
+        int REPLICATE_2024_FREQ_GRID;       // 1: gain-table bin lookup with the 2024 hard-coded 83.333/16.667 MHz    [change]
                                   
         double CLOCK_ANGLE;  // default: 0; Angle of polarization "on the clock" for use in pulser events (EVENT_TYPE=11)
         

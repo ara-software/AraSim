@@ -2634,6 +2634,10 @@ inline void Detector::ReadAntennaGain(string filename, Settings *settings1, EAnt
     {
         Tx_freq_width = freq->at(1)-freq->at(0);
         Tx_freq_init = freq->at(0);
+        if(settings1->REPLICATE_2024_FREQ_GRID > 0 && fabs(Tx_freq_init - 83.333) < 0.01 && fabs(Tx_freq_width - 16.667) < 0.01) {
+            Tx_freq_init = 83.333;   // REPLICATE_2024_FREQ_GRID (see below)
+            Tx_freq_width = 16.667;
+        }
         
         return;
     }
@@ -2644,6 +2648,21 @@ inline void Detector::ReadAntennaGain(string filename, Settings *settings1, EAnt
         ang_step = (int)gain->back().size();
         freq_width = freq->at(1)-freq->at(0);
         freq_init = freq->at(0);   
+    }
+
+    // REPLICATE_2024_FREQ_GRID: 2024 AraSim found the table segment with hard-coded freq_init = 83.333, freq_width = 16.667.
+    // Current AraSim takes them from the 2-decimal file labels (83.33, 100.00 - 83.33 = 16.67); the 0.0033 MHz/step drift
+    // puts bins just above a table frequency into the previous segment (8 bins in 100-500 MHz, up to ~1 deg of phase).
+    if(settings1->REPLICATE_2024_FREQ_GRID > 0) {
+        if(fabs(freq_init - 83.333) < 0.01 && fabs(freq_width - 16.667) < 0.01) {
+            freq_init = 83.333;
+            freq_width = 16.667;
+            Tx_freq_init = 83.333;   // 2024 used one grid for all antennas
+            Tx_freq_width = 16.667;
+        }
+        else {
+            cerr << "WARNING: REPLICATE_2024_FREQ_GRID needs the 83.33 + n*16.67 MHz Kansas grid; ignored for " << filename << endl;
+        }
     }
 
     // check things look sensible

@@ -337,6 +337,7 @@ outputdir="outputs"; // directory where outputs go
   REPLICATE_2024_ELECT_PHASE = -1;
   REPLICATE_2024_STATION_DATA = -1;
   REPLICATE_2024_NOISE_FIGURE = -1;
+  REPLICATE_2024_FREQ_GRID = -1;
 
   CLOCK_ANGLE=0; //Default: 0 -- Angle of polarization "on the clock".  Angle of zero is pure thetaPol, whereas 90º is pure phiPol.
 
@@ -795,6 +796,9 @@ void Settings::ReadFile(string setupfile) {
               else if (label == "REPLICATE_2024_NOISE_FIGURE"){
                   REPLICATE_2024_NOISE_FIGURE = atoi(line.substr(line.find_first_of("=") + 1).c_str());
               }
+              else if (label == "REPLICATE_2024_FREQ_GRID"){
+                  REPLICATE_2024_FREQ_GRID = atoi(line.substr(line.find_first_of("=") + 1).c_str());
+              }
               else if (label == "CLOCK_ANGLE"){
                    CLOCK_ANGLE = atof(line.substr(line.find_first_of("=") + 1).c_str());
               }
@@ -836,7 +840,8 @@ void Settings::ReadFile(string setupfile) {
   {
       int *items[] = {&REPLICATE_2024_SPLITTER, &REPLICATE_2024_GAIN_FILES, &REPLICATE_2024_TRANSM, &REPLICATE_2024_LOWBINS,
                       &REPLICATE_2024_GAIN_EXTRAP, &REPLICATE_2024_ELECT_BANDPASS, &REPLICATE_2024_ELECT_PHASE,
-                      &REPLICATE_2024_STATION_DATA, &REPLICATE_2024_NOISE_FIGURE};
+                      &REPLICATE_2024_STATION_DATA, &REPLICATE_2024_NOISE_FIGURE,
+                      &REPLICATE_2024_FREQ_GRID};
       bool any = false;
       for (int *r : items) {
           if (*r < 0) *r = (REPLICATE_2024 > 0) ? 1 : 0;
@@ -847,7 +852,7 @@ void Settings::ReadFile(string setupfile) {
                << " TRANSM=" << REPLICATE_2024_TRANSM << " LOWBINS=" << REPLICATE_2024_LOWBINS
                << " GAIN_EXTRAP=" << REPLICATE_2024_GAIN_EXTRAP << " ELECT_BANDPASS=" << REPLICATE_2024_ELECT_BANDPASS
                << " ELECT_PHASE=" << REPLICATE_2024_ELECT_PHASE << " STATION_DATA=" << REPLICATE_2024_STATION_DATA
-               << " NOISE_FIGURE=" << REPLICATE_2024_NOISE_FIGURE << endl;
+               << " NOISE_FIGURE=" << REPLICATE_2024_NOISE_FIGURE << " FREQ_GRID=" << REPLICATE_2024_FREQ_GRID << endl;
       }
   }
 

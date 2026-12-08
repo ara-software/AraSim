@@ -23,6 +23,7 @@ Everything defaults to current behaviour. Nothing changes unless a `REPLICATE_20
 | `REPLICATE_2024_ELECT_PHASE` | with `ELECTRONICS_ANTENNA_CONSISTENCY=1`, keep the phase of `In_situ_Electronics_A<s>_C<c>.csv` (pre-`d46830d`) instead of `ARA_Electronics_TotalGain_TwoFilters.csv` | change |
 | `REPLICATE_2024_STATION_DATA` | noise models (`noise/`), in-situ electronics (`gain/`) and trigger masks (`trigger/`) from this folder | data change |
 | `REPLICATE_2024_NOISE_FIGURE` | amplifier noise figures from `amplifierNoiseFigures/` here (A1: the d7e5238 file is 100-10000x larger below ~145 MHz) | data change |
+| `REPLICATE_2024_FREQ_GRID` | gain-table segment found with the hard-coded grid `freq_init = 83.333`, `freq_width = 16.667` MHz. Current AraSim uses the 2-decimal file labels (83.33, 16.67), whose 0.0033 MHz/step drift puts the bin just above a table frequency into the previous segment (8 bins in 100-500 MHz, up to ~0.1% in amplitude and ~1 deg in phase; every table point above ~700 MHz) | current bug (minor) |
 
 The wrap-around (both bug items): 2024 AraSim hard-coded `freq_step = 56` for ANTENNA_MODE 5/6 while the Kansas
 tables had been updated to 60 frequencies. Each receiver read wrapped around: rows 0-3 got the last four blocks, and
